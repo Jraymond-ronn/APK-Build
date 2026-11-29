@@ -23,6 +23,7 @@ def display_score():
 	screen.blit(score_surf, score_rect)
 	return time
 	
+
 def player_animation():
 	global player_surf, player_index, player_mask
 	if player_rect.bottom < 300:
@@ -35,6 +36,7 @@ def player_animation():
 		player_surf = player_frames[int(player_index)]
 	player_mask = pygame.mask.from_surface(player_surf)
 		
+
 def obstacle_movement(obstacle_list):
 	if obstacle_list:
 		for obstacle_rect in obstacle_list:
@@ -54,6 +56,7 @@ def obstacle_movement(obstacle_list):
 		return obstacle_list
 	else: return []
 	
+
 def collisions(player, obstacles):
 	if obstacles:
 		for obstacle_rect in obstacles:
@@ -69,6 +72,7 @@ def collisions(player, obstacles):
 			if player_mask.overlap(obs_mask, offset): return False
 	return True
 	
+
 def coin_blitting(coin_list):
 	if coin_list:
 		for coin in coin_list:
@@ -125,8 +129,18 @@ def popup_blitting(popup_list):
 pygame.init()
 pygame.mixer.init()
 game_w, game_h = 800, 400
-window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-screen = pygame.Surface((game_w, game_h))
+
+# Let SDL scale the logical game surface to the device display instead of
+# resizing the whole frame in Python every tick. Fall back for older builds.
+try:
+	window = pygame.display.set_mode((game_w, game_h), pygame.FULLSCREEN | pygame.SCALED)
+	screen = window
+	sdl_scaled_display = True
+except pygame.error:
+	window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+	screen = pygame.Surface((game_w, game_h))
+	sdl_scaled_display = False
+
 pygame.display.set_caption("Runner")
 clock = pygame.time.Clock()
 font = pygame.font.Font(asset_path("font/Pixeltype.ttf"), 50)
@@ -199,12 +213,13 @@ fly_mask = pygame.mask.from_surface(fly_surf)
 spike_mask = pygame.mask.from_surface(spike_surf)
 cactus_mask = pygame.mask.from_surface(cactus_surf)
 
-w, h = window.get_size()
-scale = min(w / game_w, h / game_h)
-scaled_size = (int(game_w * scale), int(game_h * scale))
-offset_x = (w - scaled_size[0]) // 2
-offset_y = (h - scaled_size[1]) // 2
-scaled_screen = pygame.Surface(scaled_size)
+if not sdl_scaled_display:
+	w, h = window.get_size()
+	scale = min(w / game_w, h / game_h)
+	scaled_size = (int(game_w * scale), int(game_h * scale))
+	offset_x = (w - scaled_size[0]) // 2
+	offset_y = (h - scaled_size[1]) // 2
+	scaled_screen = pygame.Surface(scaled_size)
 
 random_timer = pygame.USEREVENT + 1
 pygame.time.set_timer(random_timer, 350)
@@ -343,8 +358,9 @@ while True:
 			screen.blit(score_message, sm_rect)
 			screen.blit(game_over, go_rect)
 	
-	pygame.transform.scale(screen, scaled_size, scaled_screen)
-	window.fill((0, 0, 0))
-	window.blit(scaled_screen, (offset_x, offset_y))
+	if not sdl_scaled_display:
+		pygame.transform.scale(screen, scaled_size, scaled_screen)
+		window.fill((0, 0, 0))
+		window.blit(scaled_screen, (offset_x, offset_y))
 	pygame.display.flip()
 	clock.tick(60)

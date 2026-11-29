@@ -204,6 +204,7 @@ scale = min(w / game_w, h / game_h)
 scaled_size = (int(game_w * scale), int(game_h * scale))
 offset_x = (w - scaled_size[0]) // 2
 offset_y = (h - scaled_size[1]) // 2
+scaled_screen = pygame.Surface(scaled_size)
 
 random_timer = pygame.USEREVENT + 1
 pygame.time.set_timer(random_timer, 350)
@@ -342,6 +343,8 @@ while True:
 			screen.blit(score_message, sm_rect)
 			screen.blit(game_over, go_rect)
 	
-	window.blit(pygame.transform.scale(screen, scaled_size), (offset_x, offset_y))		
+	pygame.transform.scale(screen, scaled_size, scaled_screen)
+	window.fill((0, 0, 0))
+	window.blit(scaled_screen, (offset_x, offset_y))
 	pygame.display.flip()
 	clock.tick(60)

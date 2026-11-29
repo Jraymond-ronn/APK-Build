@@ -118,7 +118,7 @@ window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
 screen = pygame.Surface((game_w, game_h))
 pygame.display.set_caption("Runner")
 clock = pygame.time.Clock()
-font = pygame.font.Font("fonts/Pixeltype.ttf", 50)
+font = pygame.font.Font("font/Pixeltype.ttf", 50)
 game_active = False
 start_time = 0
 score = 0

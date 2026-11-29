@@ -4,8 +4,16 @@ import pygame
 from sys import exit
 from random import randint
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def asset_path(relative_path):
+	return os.path.join(BASE_DIR, relative_path)
+
+
 def random_color():
 	return (randint(0, 255), randint(0, 255), randint(0, 255))
+
 
 def display_score():
 	global score_rect, score_surf
@@ -72,6 +80,7 @@ def coin_blitting(coin_list):
 	
 popups_list = []
 
+
 def coin_collision(player, coins):
 	global bonus_score
 	if coins:
@@ -89,6 +98,7 @@ def coin_collision(player, coins):
 				popups_list.append({"surf": text_surf, "rect": text_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0})
 
 				coins.remove(coin)
+
 
 def popup_blitting(popup_list):
 	if popup_list:
@@ -110,15 +120,16 @@ def popup_blitting(popup_list):
 				screen.blit(scaled_surf, popup["rect"])
 		popup_list = [popup for popup in popup_list if popup["rect"].x > -100]
 		return popup_list
-	return []				
+	return []			
 
 pygame.init()
+pygame.mixer.init()
 game_w, game_h = 800, 400
 window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
 screen = pygame.Surface((game_w, game_h))
 pygame.display.set_caption("Runner")
 clock = pygame.time.Clock()
-font = pygame.font.Font("font/Pixeltype.ttf", 50)
+font = pygame.font.Font(asset_path("font/Pixeltype.ttf"), 50)
 game_active = False
 start_time = 0
 score = 0
@@ -127,53 +138,53 @@ time = int(pygame.time.get_ticks() / 1000)
 
 sky_x1 = 0
 sky_x2 = 800
-sky_surf = pygame.image.load("graphics/Sky.png").convert()
+sky_surf = pygame.image.load(asset_path("graphics/Sky.png")).convert()
 sky_surf2 = pygame.transform.flip(sky_surf, True, False)
 ground_x1 = 0
 ground_x2 = 800
-ground_surf = pygame.image.load("graphics/ground.png").convert()
+ground_surf = pygame.image.load(asset_path("graphics/ground.png")).convert()
 ground_surf2 = pygame.transform.flip(ground_surf, True, False)
-bg_music = pygame.mixer.music.load("music/music.ogg")
+bg_music = pygame.mixer.music.load(asset_path("music/music.ogg"))
 pygame.mixer.music.play(loops = -1)
 
-snail_1 = pygame.image.load("graphics/snail/snail1.png").convert_alpha()
-snail_2 = pygame.image.load("graphics/snail/snail2.png").convert_alpha()
+snail_1 = pygame.image.load(asset_path("graphics/snail/snail1.png")).convert_alpha()
+snail_2 = pygame.image.load(asset_path("graphics/snail/snail2.png")).convert_alpha()
 snail_frames = [snail_1, snail_2]
 snail_index = 0
 snail_surf = snail_frames[snail_index]
 
-fly_1 = pygame.image.load("graphics/fly/fly1.png").convert_alpha()
-fly_2 = pygame.image.load("graphics/fly/fly2.png").convert_alpha()
+fly_1 = pygame.image.load(asset_path("graphics/fly/fly1.png")).convert_alpha()
+fly_2 = pygame.image.load(asset_path("graphics/fly/fly2.png")).convert_alpha()
 fly_frames = [fly_1, fly_2]
 fly_index = 0
 fly_surf = fly_frames[fly_index]
 
-spike_surf = pygame.image.load("graphics/spike.png").convert_alpha()
-cactus_surf = pygame.image.load("graphics/cactus.png").convert_alpha()
+spike_surf = pygame.image.load(asset_path("graphics/spike.png")).convert_alpha()
+cactus_surf = pygame.image.load(asset_path("graphics/cactus.png")).convert_alpha()
 
 obstacle_rect_list = []
 
-bronze_coin = pygame.image.load("graphics/coin/bronze_coin.png").convert_alpha()
-silver_coin = pygame.image.load("graphics/coin/silver_coin.png").convert_alpha()
-gold_coin = pygame.image.load("graphics/coin/gold_coin.png").convert_alpha()
+bronze_coin = pygame.image.load(asset_path("graphics/coin/bronze_coin.png")).convert_alpha()
+silver_coin = pygame.image.load(asset_path("graphics/coin/silver_coin.png")).convert_alpha()
+gold_coin = pygame.image.load(asset_path("graphics/coin/gold_coin.png")).convert_alpha()
 coins_list = []
-coin_sound = pygame.mixer.Sound("music/pickupCoin.wav")
+coin_sound = pygame.mixer.Sound(asset_path("music/pickupCoin.wav"))
 coin_sound.set_volume(2.0)
 
-star_surf = pygame.image.load("graphics/star.png").convert_alpha()
+star_surf = pygame.image.load(asset_path("graphics/star.png")).convert_alpha()
 
-player_stand = pygame.image.load("graphics/player/player_stand.png").convert_alpha()
+player_stand = pygame.image.load(asset_path("graphics/player/player_stand.png")).convert_alpha()
 stand_surf = pygame.transform.scale2x(player_stand)
 ss_rect = stand_surf.get_rect(center = (400, 200))
-player_walk1 = pygame.image.load("graphics/player/player_walk_1.png").convert_alpha()
-player_walk2 = pygame.image.load("graphics/player/player_walk_2.png").convert_alpha()
-player_jump = pygame.image.load("graphics/player/jump.png").convert_alpha()
+player_walk1 = pygame.image.load(asset_path("graphics/player/player_walk_1.png")).convert_alpha()
+player_walk2 = pygame.image.load(asset_path("graphics/player/player_walk_2.png")).convert_alpha()
+player_jump = pygame.image.load(asset_path("graphics/player/jump.png")).convert_alpha()
 player_frames = [player_walk1, player_walk2]
 player_index = 0
 player_surf = player_frames[int(player_index)]
 player_rect = player_surf.get_rect(midbottom = (100, 300))
 player_grav = 0
-jump_sound = pygame.mixer.Sound("music/jump.wav")
+jump_sound = pygame.mixer.Sound(asset_path("music/jump.wav"))
 score_color = (255, 255, 255)
 game_name = font.render("Pixel Runner", False, "Light Green")
 gn_rect = game_name.get_rect(center = (400, 75))

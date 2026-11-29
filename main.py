@@ -174,7 +174,6 @@ player_surf = player_frames[int(player_index)]
 player_rect = player_surf.get_rect(midbottom = (100, 300))
 player_grav = 0
 jump_sound = pygame.mixer.Sound("music/jump.wav")
-
 score_color = (255, 255, 255)
 game_name = font.render("Pixel Runner", False, "Light Green")
 gn_rect = game_name.get_rect(center = (400, 75))
@@ -205,6 +204,7 @@ snail_animation = pygame.USEREVENT + 4
 pygame.time.set_timer(snail_animation, 400)
 fly_animation = pygame.USEREVENT + 5
 pygame.time.set_timer(fly_animation, 250)
+
 
 while True:
 	for e in pygame.event.get():

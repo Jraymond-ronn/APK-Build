@@ -2,7 +2,7 @@ import os
 os.environ["SDL_HINT_ORIENTATIONS"] = "LandscapeLeft LandscapeRight"
 import pygame
 from sys import exit
-from random import randint
+from random import randint, choice, uniform
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -103,6 +103,37 @@ def coin_collision(player, coins):
 
 				coins.remove(coin)
 
+dust_list = []
+
+def spawn_landing_dust(pos):
+    for _ in range(randint(14, 18)):
+        dust_list.append({
+            "x": pos[0] + randint(-16, 16),
+            "y": 300 + randint(-2, 4),
+            "vx": uniform(-5.0, 2.5),
+            "vy": uniform(-2.8, -0.5),
+            "radius": randint(4, 8),
+            "alpha": 230
+        })
+
+def dust_blitting(particles):
+    if particles:
+        for p in particles[:]:
+            p["x"] += p["vx"]
+            p["y"] += p["vy"]
+            p["vy"] += 0.12
+            p["alpha"] -= 7
+            p["radius"] = max(1, p["radius"] - 0.08)
+
+            if p["alpha"] <= 0:
+                particles.remove(p)
+            else:
+                size = int(p["radius"] * 2)
+                surf = pygame.Surface((size, size), pygame.SRCALPHA)
+                pygame.draw.circle(surf, (235, 235, 235, int(p["alpha"])), (int(p["radius"]), int(p["radius"])), int(p["radius"]))
+                screen.blit(surf, (p["x"] - p["radius"], p["y"] - p["radius"]))
+        return particles
+    else: return []
 
 def popup_blitting(popup_list):
 	if popup_list:
@@ -124,14 +155,30 @@ def popup_blitting(popup_list):
 				screen.blit(scaled_surf, popup["rect"])
 		popup_list = [popup for popup in popup_list if popup["rect"].x > -100]
 		return popup_list
-	return []			
+	else: return []
+	
+def deco_movement(decos_list):
+	if decos_list:
+		for deco in decos_list:
+			deco["rect"].x -= 4
+			screen.blit(deco["surf"], deco["rect"])
+		decos_list = [deco for deco in decos_list if deco["rect"].x > -100]
+		return decos_list 
+	else: return []
+	
+def bush_movement(bushes):
+	if bushes:
+		for bush in bushes:
+			bush.x -= 5
+			screen.blit(bush_surf, bush)
+		bushes = [bush for bush in bushes if bush.x > -100]
+		return bushes
+	else: return []
 
 pygame.init()
 pygame.mixer.init()
 game_w, game_h = 800, 400
 
-# Let SDL scale the logical game surface to the device display instead of
-# resizing the whole frame in Python every tick. Fall back for older builds.
 try:
 	window = pygame.display.set_mode((game_w, game_h), pygame.FULLSCREEN | pygame.SCALED)
 	screen = window
@@ -178,6 +225,21 @@ cactus_surf = pygame.image.load(asset_path("graphics/cactus.png")).convert_alpha
 
 obstacle_rect_list = []
 
+deco_surfaces = []
+
+for i in range(1, 10):
+    img = pygame.image.load(asset_path(f"graphics/background decos/combination{i}.png")).convert_alpha()
+    img.set_alpha(188)
+    deco_surfaces.append(img)
+
+deco_list = []
+
+bush_img = pygame.image.load(asset_path("graphics/background decos/bush.png")).convert_alpha()
+bush_surf = pygame.transform.rotozoom(bush_img, 0, 1.4)
+bush_surf.set_alpha(200)
+
+bush_list = []
+
 bronze_coin = pygame.image.load(asset_path("graphics/coin/bronze_coin.png")).convert_alpha()
 silver_coin = pygame.image.load(asset_path("graphics/coin/silver_coin.png")).convert_alpha()
 gold_coin = pygame.image.load(asset_path("graphics/coin/gold_coin.png")).convert_alpha()
@@ -220,6 +282,8 @@ if not sdl_scaled_display:
 	offset_x = (w - scaled_size[0]) // 2
 	offset_y = (h - scaled_size[1]) // 2
 	scaled_screen = pygame.Surface(scaled_size)
+	
+was_in_air = False
 
 random_timer = pygame.USEREVENT + 1
 pygame.time.set_timer(random_timer, 350)
@@ -231,7 +295,10 @@ snail_animation = pygame.USEREVENT + 4
 pygame.time.set_timer(snail_animation, 400)
 fly_animation = pygame.USEREVENT + 5
 pygame.time.set_timer(fly_animation, 250)
-
+deco_spawn = pygame.USEREVENT + 6
+pygame.time.set_timer(deco_spawn, 3200)
+bush_spawn = pygame.USEREVENT + 7
+pygame.time.set_timer(bush_spawn, 2100)
 
 while True:
 	for e in pygame.event.get():
@@ -299,6 +366,17 @@ while True:
 				safe_zone = pygame.Rect(new_rect.x - 350, 0, new_rect.width + 700, 400)
 				if not any(safe_zone.colliderect(obs) for obs in obstacle_rect_list):
 					coins_list.append({"rect": new_rect, "surf": surf, "bonus": bonus})
+			if e.type == deco_spawn:
+				if not deco_list or deco_list[-1]["rect"].right < 850:
+					chosen_img = choice(deco_surfaces)
+					chosen_surf = pygame.transform.rotozoom(chosen_img, 0, 0.75)
+					chosen_surf.set_alpha(188)
+					deco_rect = chosen_surf.get_rect(midbottom = (randint(900, 1100), 300))
+					deco_list.append({"surf": chosen_surf, "rect": deco_rect})
+			if e.type == bush_spawn:
+				if not deco_list or deco_list[-1]["rect"].right < 850:
+					bush_list.append(bush_surf.get_rect(midbottom = (randint(900, 1100), 300)))
+
 		else:
 			if e.type == pygame.QUIT:
 				pygame.quit()
@@ -330,13 +408,22 @@ while True:
 		screen.blit(ground_surf, (ground_x1, 300))
 		screen.blit(ground_surf2, (ground_x2, 300))
 		score = display_score()
+		deco_list = deco_movement(deco_list)
+		bush_list = bush_movement(bush_list)
 		player_animation()
+		if player_rect.bottom >= 300:
+			if was_in_air:
+				spawn_landing_dust(player_rect.midbottom)
+				was_in_air = False
+		else:
+			was_in_air = True
 		player_grav += 1
 		player_rect.y += player_grav
 		if player_rect.bottom >= 300:
 			player_rect.bottom = 300
 			player_grav = 0
 		screen.blit(player_surf, player_rect)
+		dust_list = dust_blitting(dust_list)
 		obstacle_rect_list = obstacle_movement(obstacle_rect_list)
 		coins_list = coin_blitting(coins_list)
 		coin_collision(player_rect, coins_list)
@@ -347,6 +434,7 @@ while True:
 		obstacle_rect_list.clear()
 		coins_list.clear()
 		popups_list.clear()
+		deco_list.clear()
 		player_rect.bottom = 300
 		screen.blit(stand_surf, ss_rect)
 		score_message = font.render(f"Score: {score}", False, "Green3")

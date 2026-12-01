@@ -34,7 +34,7 @@ def player_animation():
 		if player_index >= len(player_frames):
 			player_index = 0
 		player_surf = player_frames[int(player_index)]
-	player_mask = pygame.mask.from_surface(player_surf)
+	player_mask = pygame.mask.from_surface(player_walk1)
 		
 
 def obstacle_movement(obstacle_list):
@@ -60,16 +60,17 @@ def obstacle_movement(obstacle_list):
 def collisions(player, obstacles):
 	if obstacles:
 		for obstacle_rect in obstacles:
-			if obstacle_rect.bottom < 300:
-				obs_mask = fly_mask
-			elif obstacle_rect.width == spike_surf.get_width():
-				obs_mask = spike_mask
-			elif obstacle_rect.width == cactus_surf.get_width():
-				obs_mask = cactus_mask
-			else:
-				obs_mask = snail_mask
-			offset = (obstacle_rect.x - player.x, obstacle_rect.y - player.y)
-			if player_mask.overlap(obs_mask, offset): return False
+			if player.colliderect(obstacle_rect):
+				if obstacle_rect.bottom < 300:
+					obs_mask = fly_mask
+				elif obstacle_rect.width == spike_surf.get_width():
+					obs_mask = spike_mask
+				elif obstacle_rect.width == cactus_surf.get_width():
+					obs_mask = cactus_mask
+				else:
+					obs_mask = snail_mask
+				offset = (obstacle_rect.x - player.x, obstacle_rect.y - player.y)
+				if player_mask.overlap(obs_mask, offset): return False
 	return True
 	
 
@@ -269,7 +270,7 @@ instr_rect = instruction.get_rect(center = (400, 325))
 game_over = font.render("Game Over!", False, "Light Green")
 go_rect = game_over.get_rect(center = (400, 75))
 
-player_mask = pygame.mask.from_surface(player_surf)
+player_mask = pygame.mask.from_surface(player_walk1)
 snail_mask = pygame.mask.from_surface(snail_surf)
 fly_mask = pygame.mask.from_surface(fly_surf)
 spike_mask = pygame.mask.from_surface(spike_surf)
@@ -369,7 +370,7 @@ while True:
 			if e.type == deco_spawn:
 				if not deco_list or deco_list[-1]["rect"].right < 850:
 					chosen_img = choice(deco_surfaces)
-					chosen_surf = pygame.transform.rotozoom(chosen_img, 0, 0.75)
+					chosen_surf = pygame.transform.scale(img, (int(img.get_width() * 0.75), int(img.get_height() * 0.75)))
 					chosen_surf.set_alpha(188)
 					deco_rect = chosen_surf.get_rect(midbottom = (randint(900, 1100), 300))
 					deco_list.append({"surf": chosen_surf, "rect": deco_rect})
@@ -435,6 +436,7 @@ while True:
 		coins_list.clear()
 		popups_list.clear()
 		deco_list.clear()
+		dust_list.clear()
 		player_rect.bottom = 300
 		screen.blit(stand_surf, ss_rect)
 		score_message = font.render(f"Score: {score}", False, "Green3")

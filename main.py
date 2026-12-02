@@ -232,14 +232,12 @@ deco_surfaces = []
 for i in range(1, 10):
     img = pygame.image.load(asset_path(f"graphics/background decos/combination{i}.png")).convert_alpha()
     scaled_img = pygame.transform.scale(img, (int(img.get_width() * 0.75), int(img.get_height() * 0.75)))
-    scaled_img.set_alpha(188)
     deco_surfaces.append(scaled_img)
 
 deco_list = []
 
 bush_img = pygame.image.load(asset_path("graphics/background decos/bush.png")).convert_alpha()
 bush_surf = pygame.transform.scale(bush_img, (int(bush_img.get_width() * 1.4), int(bush_img.get_height() * 1.4)))
-bush_surf.set_alpha(200)
 
 bush_list = []
 

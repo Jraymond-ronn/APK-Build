@@ -238,7 +238,7 @@ for i in range(1, 10):
 deco_list = []
 
 bush_img = pygame.image.load(asset_path("graphics/background decos/bush.png")).convert_alpha()
-bush_surf = pygame.transform.rotozoom(bush_img, 0, 1.4)
+bush_surf = pygame.transform.scale(bush_img, (int(bush_img.get_width() * 1.4), int(bush_img.get_height() * 1.4)))
 bush_surf.set_alpha(200)
 
 bush_list = []
@@ -370,12 +370,16 @@ while True:
 				if not any(safe_zone.colliderect(obs) for obs in obstacle_rect_list):
 					coins_list.append({"rect": new_rect, "surf": surf, "bonus": bonus})
 			if e.type == deco_spawn:
-				if not deco_list or deco_list[-1]["rect"].right < 850:
+				if len(deco_list) >= 3:
+					pass
+				elif not deco_list or deco_list[-1]["rect"].right < 850:
 					chosen_surf = choice(deco_surfaces)
 					deco_rect = chosen_surf.get_rect(midbottom = (randint(900, 1100), 300))
 					deco_list.append({"surf": chosen_surf, "rect": deco_rect})
 			if e.type == bush_spawn:
-				if not bush_list or bush_list[-1].right < 850:
+				if len(bush_list) >= 4:
+					pass
+				elif not bush_list or bush_list[-1].right < 850:
 					bush_list.append(bush_surf.get_rect(midbottom = (randint(900, 1100), 300)))
 
 		else:

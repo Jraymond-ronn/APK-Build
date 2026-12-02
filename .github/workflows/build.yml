@@ -37,10 +37,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install buildozer cython==0.29.36 setuptools==69.5.1 wheel
 
-      - name: Clean Buildozer output
-        run: |
-          rm -rf bin .buildozer
-
       - name: Build Debug APK
         env:
           BUILDOZER_WARN_ON_ROOT: 0

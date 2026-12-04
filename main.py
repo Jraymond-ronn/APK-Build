@@ -158,25 +158,23 @@ def popup_blitting(popup_list):
 		return popup_list
 	else: return []
 	
-
 def deco_movement(decos_list):
-	if decos_list:
-		for deco in decos_list:
-			deco["rect"].x -= 4
-			screen.blit(deco["surf"], deco["rect"])
-		decos_list = [deco for deco in decos_list if deco["rect"].x > -100]
-		return decos_list 
-	else: return []
-	
+	screen_rect = screen.get_rect()
 
-def bush_movement(bushes):
-	if bushes:
-		for bush in bushes:
-			bush.x -= 5
-			screen.blit(bush_surf, bush)
-		bushes = [bush for bush in bushes if bush.x > -100]
-		return bushes
-	else: return []
+	for deco in decos_list:
+		deco["rect"].x -= 4
+		if screen_rect.colliderect(deco["rect"]):
+			screen.blit(deco["surf"], deco["rect"])
+
+	return [d for d in decos_list
+			if d["rect"].right > 0 and d["rect"].left < screen_rect.right]
+	
+for bush in bushes:
+	bush.x -= 5
+	if screen.get_rect().colliderect(bush):
+		screen.blit(bush_surf, bush)
+
+return [b for b in bushes if b.right > 0]
 
 pygame.init()
 pygame.mixer.init()
@@ -229,10 +227,17 @@ cactus_surf = pygame.image.load(asset_path("graphics/cactus.png")).convert_alpha
 obstacle_rect_list = []
 
 deco_surfaces = []
+
 for i in range(1, 10):
-    img = pygame.image.load(asset_path(f"graphics/background decos/combination{i}.png")).convert_alpha()
-    scaled_img = pygame.transform.scale(img, (int(img.get_width() * 0.75), int(img.get_height() * 0.75)))
-    deco_surfaces.append(scaled_img)
+	img = pygame.image.load(
+		asset_path(f"graphics/background decos/combination{i}.png")
+	).convert_alpha()
+
+	img = pygame.transform.smoothscale(
+		img,
+		(img.get_width() * 75 // 100, img.get_height() * 75 // 100)
+	)
+	deco_surfaces.append(img.convert_alpha())
 
 deco_list = []
 

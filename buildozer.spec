@@ -13,6 +13,7 @@ p4a.bootstrap = sdl2
 orientation = landscape
 fullscreen = 1
 android.archs = arm64-v8a
+android.build_tools_version = 35.0.0
 android.api = 33
 android.ndk = 25b
 android.ndk_api = 24

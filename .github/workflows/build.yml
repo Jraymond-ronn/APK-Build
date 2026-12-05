@@ -38,9 +38,7 @@ jobs:
           python -m pip install --upgrade buildozer cython==0.29.36 setuptools==69.5.1 wheel
           
       - name: Clear Buildozer Cache
-        run: |
-         rm -rf ~/.buildozer
-         buildozer android clear
+        run: rm -rf ~/.buildozer
 
       - name: Build Debug APK
         env:

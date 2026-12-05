@@ -14,6 +14,7 @@ orientation = landscape
 fullscreen = 1
 android.archs = arm64-v8a,armeabi-v7a
 android.api = 33
+android.build_tools_version = 14.0.0
 android.ndk = 25b
 android.ndk_api = 24
 android.accept_sdk_license = True

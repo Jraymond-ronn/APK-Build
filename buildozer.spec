@@ -1,5 +1,4 @@
 [app]
-[app]
 title = Pixel Runner
 package.name = pixelrunner
 package.domain = com.jraymond.games

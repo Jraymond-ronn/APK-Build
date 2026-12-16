@@ -166,15 +166,17 @@ def deco_movement(decos_list):
 		if screen_rect.colliderect(deco["rect"]):
 			screen.blit(deco["surf"], deco["rect"])
 
-	return [d for d in decos_list
-			if d["rect"].right > 0 and d["rect"].left < screen_rect.right]
-	
-for bush in bushes:
-	bush.x -= 5
-	if screen.get_rect().colliderect(bush):
-		screen.blit(bush_surf, bush)
+	return [d for d in decos_list if d["rect"].right > 0 and d["rect"].left < screen_rect.right]
 
-return [b for b in bushes if b.right > 0]
+def bush_movement(bushes):
+	if bushes:
+		for bush in bushes:
+			bush.x -= 5
+			if screen.get_rect().colliderect(bush):
+				screen.blit(bush_surf, bush)
+		return [b for b in bushes if b.right > 0]
+		return bushes
+	else: return [] 
 
 pygame.init()
 pygame.mixer.init()

@@ -50,12 +50,15 @@ jobs:
         with:
           packages: 'build-tools;34.0.0 platforms;android-35 platform-tools'
 
-      - name: Expose sdkmanager to Buildozer
+      - name: Expose SDK tools to Buildozer
         run: |
           sdkmanager_path="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -n "$sdkmanager_path"
+          cmdline_tools_dir="$(dirname "$sdkmanager_path")"
+          test -x "$cmdline_tools_dir/avdmanager"
           mkdir -p "$ANDROID_SDK_ROOT/tools/bin"
           ln -sfn "$sdkmanager_path" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
+          ln -sfn "$cmdline_tools_dir/avdmanager" "$ANDROID_SDK_ROOT/tools/bin/avdmanager"
 
       - name: Build Debug APK
         env:

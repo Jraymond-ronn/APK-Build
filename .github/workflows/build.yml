@@ -35,10 +35,30 @@ jobs:
       - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --upgrade buildozer cython==0.29.36 setuptools==69.5.1 wheel
-          
+          python -m pip install buildozer==1.6.0 cython==0.29.36 setuptools==69.5.1 wheel
+
       - name: Clear Buildozer Cache
         run: rm -rf ~/.buildozer
+
+      - name: Configure Android SDK path
+        run: |
+          echo "ANDROID_SDK_ROOT=$HOME/.buildozer/android/platform/android-sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$HOME/.buildozer/android/platform/android-sdk" >> "$GITHUB_ENV"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'build-tools;34.0.0 platforms;android-35 platform-tools'
+
+      - name: Expose SDK tools to Buildozer
+        run: |
+          sdkmanager_path="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$sdkmanager_path"
+          cmdline_tools_dir="$(dirname "$sdkmanager_path")"
+          test -x "$cmdline_tools_dir/avdmanager"
+          mkdir -p "$ANDROID_SDK_ROOT/tools/bin"
+          ln -sfn "$sdkmanager_path" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
+          ln -sfn "$cmdline_tools_dir/avdmanager" "$ANDROID_SDK_ROOT/tools/bin/avdmanager"
 
       - name: Build Debug APK
         env:

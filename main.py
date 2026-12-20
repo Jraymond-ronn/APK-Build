@@ -29,12 +29,14 @@ def player_animation():
 	if player_rect.bottom < 300:
 		player_surf = player_jump
 		player_index = 0
+		player_mask = player_jump_mask
 	else:
 		player_index += 0.15
 		if player_index >= len(player_frames):
 			player_index = 0
-		player_surf = player_frames[int(player_index)]
-	player_mask = pygame.mask.from_surface(player_walk1)
+		frame_index = int(player_index)
+		player_surf = player_frames[frame_index]
+		player_mask = player_masks[frame_index]
 		
 
 def obstacle_movement(obstacle_list):
@@ -108,13 +110,17 @@ dust_list = []
 
 def spawn_landing_dust(pos):
     for _ in range(randint(14, 18)):
+        radius = randint(4, 8)
+        surf = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+        pygame.draw.circle(surf, (235, 235, 235), (radius, radius), radius)
         dust_list.append({
             "x": pos[0] + randint(-16, 16),
             "y": 300 + randint(-2, 4),
             "vx": uniform(-5.0, 2.5),
             "vy": uniform(-2.8, -0.5),
-            "radius": randint(4, 8),
-            "alpha": 230
+            "radius": radius,
+            "surf": surf,
+            "alpha": 230,
         })
 
 def dust_blitting(particles):
@@ -129,10 +135,12 @@ def dust_blitting(particles):
             if p["alpha"] <= 0:
                 particles.remove(p)
             else:
-                size = int(p["radius"] * 2)
-                surf = pygame.Surface((size, size), pygame.SRCALPHA)
-                pygame.draw.circle(surf, (235, 235, 235, int(p["alpha"])), (int(p["radius"]), int(p["radius"])), int(p["radius"]))
-                screen.blit(surf, (p["x"] - p["radius"], p["y"] - p["radius"]))
+                size = max(1, int(p["radius"]))
+                if size != p["surf"].get_width() // 2:
+                    p["surf"] = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
+                    pygame.draw.circle(p["surf"], (235, 235, 235), (size, size), size)
+                p["surf"].set_alpha(int(p["alpha"]))
+                screen.blit(p["surf"], (p["x"] - size, p["y"] - size))
         return particles
     else: return []
 
@@ -264,6 +272,8 @@ player_walk1 = pygame.image.load(asset_path("graphics/player/player_walk_1.png")
 player_walk2 = pygame.image.load(asset_path("graphics/player/player_walk_2.png")).convert_alpha()
 player_jump = pygame.image.load(asset_path("graphics/player/jump.png")).convert_alpha()
 player_frames = [player_walk1, player_walk2]
+player_masks = [pygame.mask.from_surface(frame) for frame in player_frames]
+player_jump_mask = pygame.mask.from_surface(player_jump)
 player_index = 0
 player_surf = player_frames[int(player_index)]
 player_rect = player_surf.get_rect(midbottom = (100, 300))
@@ -277,7 +287,7 @@ instr_rect = instruction.get_rect(center = (400, 325))
 game_over = font.render("Game Over!", False, "Light Green")
 go_rect = game_over.get_rect(center = (400, 75))
 
-player_mask = pygame.mask.from_surface(player_walk1)
+player_mask = player_masks[0]
 snail_mask = pygame.mask.from_surface(snail_surf)
 fly_mask = pygame.mask.from_surface(fly_surf)
 spike_mask = pygame.mask.from_surface(spike_surf)

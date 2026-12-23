@@ -1,6 +1,7 @@
 import os
 os.environ["SDL_HINT_ORIENTATIONS"] = "LandscapeLeft LandscapeRight"
 import pygame
+from pygame._sdl2.video import Window, Renderer, Texture
 from sys import exit
 from random import randint, choice, uniform
 
@@ -15,17 +16,31 @@ def random_color():
 	return (randint(0, 255), randint(0, 255), randint(0, 255))
 
 
+def draw_surface(surface, destination):
+	texture = surface_textures[id(surface)]
+	if isinstance(destination, pygame.Rect):
+		rect = destination
+	else:
+		rect = pygame.Rect(destination, surface.get_size())
+	texture.draw(dstrect=rect)
+
+
 def display_score():
-	global score_rect, score_surf
+	global score_rect, score_texture, score_texture_key
 	time = int((pygame.time.get_ticks() / 1000) - start_time + bonus_score)
-	score_surf = font.render(f"Score: {time}", False, score_color)
-	score_rect = score_surf.get_rect(center = (400, 75))
-	screen.blit(score_surf, score_rect)
+	texture_key = (time, score_color)
+	if texture_key != score_texture_key:
+		score_surf = font.render(f"Score: {time}", False, score_color)
+		score_texture = Texture.from_surface(renderer, score_surf)
+		score_rect = score_surf.get_rect(center = (400, 75))
+		score_texture_key = texture_key
+	score_texture.draw(dstrect=score_rect)
 	return time
 	
 
 def player_animation():
-	global player_surf, player_index, player_mask
+	global player_surf, player_index, player_mask, player_rect
+	old_midbottom = player_rect.midbottom
 	if player_rect.bottom < 300:
 		player_surf = player_jump
 		player_index = 0
@@ -37,8 +52,8 @@ def player_animation():
 		frame_index = int(player_index)
 		player_surf = player_frames[frame_index]
 		player_mask = player_masks[frame_index]
+	player_rect = player_surf.get_rect(midbottom=old_midbottom)
 		
-
 def obstacle_movement(obstacle_list):
 	if obstacle_list:
 		for obstacle_rect in obstacle_list:
@@ -47,13 +62,13 @@ def obstacle_movement(obstacle_list):
 			else:
 				obstacle_rect.x -= 7
 			if obstacle_rect.bottom < 300:
-				screen.blit(fly_surf, obstacle_rect)
+				draw_surface(fly_surf, obstacle_rect)
 			elif obstacle_rect.width == spike_surf.get_width():
-				screen.blit(spike_surf, obstacle_rect)
+				draw_surface(spike_surf, obstacle_rect)
 			elif obstacle_rect.width == cactus_surf.get_width():
-				screen.blit(cactus_surf, obstacle_rect)
+				draw_surface(cactus_surf, obstacle_rect)
 			else:
-				screen.blit(snail_surf, obstacle_rect)
+				draw_surface(snail_surf, obstacle_rect)
 		obstacle_list = [obstacle for obstacle in obstacle_list if obstacle.x > -100]
 		return obstacle_list
 	else: return []
@@ -80,7 +95,7 @@ def coin_blitting(coin_list):
 	if coin_list:
 		for coin in coin_list:
 			coin["rect"].x -= 6
-			screen.blit(coin["surf"], coin["rect"])
+			draw_surface(coin["surf"], coin["rect"])
 		coin_list = [coin for coin in coin_list if coin["rect"].x > -100]
 		return coin_list
 	else: return []
@@ -98,11 +113,11 @@ def coin_collision(player, coins):
 
 				star_copy = star_surf.copy()
 				star_rect = star_copy.get_rect(center = coin["rect"].center)
-				popups_list.append({"surf": star_copy, "rect": star_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0.005})
+				popups_list.append({"surf": star_copy, "texture": Texture.from_surface(renderer, star_copy), "rect": star_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0.005})
 
 				text_surf = font.render(f"+{coin['bonus']}", False, "Gold")
 				text_rect = text_surf.get_rect(midbottom = coin["rect"].midtop)
-				popups_list.append({"surf": text_surf, "rect": text_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0})
+				popups_list.append({"surf": text_surf, "texture": Texture.from_surface(renderer, text_surf), "rect": text_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0})
 
 				coins.remove(coin)
 
@@ -119,7 +134,7 @@ def spawn_landing_dust(pos):
             "vx": uniform(-5.0, 2.5),
             "vy": uniform(-2.8, -0.5),
             "radius": radius,
-            "surf": surf,
+            "texture": Texture.from_surface(renderer, surf),
             "alpha": 230,
         })
 
@@ -136,11 +151,8 @@ def dust_blitting(particles):
                 particles.remove(p)
             else:
                 size = max(1, int(p["radius"]))
-                if size != p["surf"].get_width() // 2:
-                    p["surf"] = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
-                    pygame.draw.circle(p["surf"], (235, 235, 235), (size, size), size)
-                p["surf"].set_alpha(int(p["alpha"]))
-                screen.blit(p["surf"], (p["x"] - size, p["y"] - size))
+                p["texture"].alpha = int(p["alpha"])
+                p["texture"].draw(dstrect=pygame.Rect(p["x"] - size, p["y"] - size, size * 2, size * 2))
         return particles
     else: return []
 
@@ -155,33 +167,35 @@ def popup_blitting(popup_list):
 			else:
 				if popup["grow"] > 0:
 					old_center = popup["rect"].center
-					scaled_surf = pygame.transform.rotozoom(popup["surf"], 0, popup["scale"])
-					popup["rect"] = scaled_surf.get_rect(center = old_center)
+					scaled_size = (
+						int(popup["surf"].get_width() * popup["scale"]),
+						int(popup["surf"].get_height() * popup["scale"])
+					)
+					popup["rect"] = pygame.Rect((0, 0), scaled_size)
+					popup["rect"].center = old_center
 					popup["scale"] += popup["grow"]
-				else:
-					scaled_surf = popup["surf"]
-				popup["surf"].set_alpha(popup["alpha"])
-				screen.blit(scaled_surf, popup["rect"])
+				popup["texture"].alpha = popup["alpha"]
+				popup["texture"].draw(dstrect=popup["rect"])
 		popup_list = [popup for popup in popup_list if popup["rect"].x > -100]
 		return popup_list
 	else: return []
 	
 def deco_movement(decos_list):
-	screen_rect = screen.get_rect()
+	screen_rect = game_rect
 
 	for deco in decos_list:
 		deco["rect"].x -= 4
 		if screen_rect.colliderect(deco["rect"]):
-			screen.blit(deco["surf"], deco["rect"])
+			draw_surface(deco["surf"], deco["rect"])
 
-	return [d for d in decos_list if d["rect"].right > 0 and d["rect"].left < screen_rect.right]
+	return [d for d in decos_list if d["rect"].right > 0]
 
 def bush_movement(bushes):
 	if bushes:
 		for bush in bushes:
 			bush.x -= 5
-			if screen.get_rect().colliderect(bush):
-				screen.blit(bush_surf, bush)
+			if game_rect.colliderect(bush):
+				draw_surface(bush_surf, bush)
 		return [b for b in bushes if b.right > 0]
 		return bushes
 	else: return [] 
@@ -189,17 +203,10 @@ def bush_movement(bushes):
 pygame.init()
 pygame.mixer.init()
 game_w, game_h = 800, 400
-
-try:
-	window = pygame.display.set_mode((game_w, game_h), pygame.FULLSCREEN | pygame.SCALED)
-	screen = window
-	sdl_scaled_display = True
-except pygame.error:
-	window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-	screen = pygame.Surface((game_w, game_h))
-	sdl_scaled_display = False
-
-pygame.display.set_caption("Runner")
+window = Window(title="Runner", size=(game_w, game_h), fullscreen=True)
+renderer = Renderer(window, accelerated=1)
+renderer.logical_size = (game_w, game_h)
+game_rect = pygame.Rect(0, 0, game_w, game_h)
 clock = pygame.time.Clock()
 font = pygame.font.Font(asset_path("font/Pixeltype.ttf"), 50)
 game_active = False
@@ -210,29 +217,29 @@ time = int(pygame.time.get_ticks() / 1000)
 
 sky_x1 = 0
 sky_x2 = 800
-sky_surf = pygame.image.load(asset_path("graphics/Sky.png")).convert()
+sky_surf = pygame.image.load(asset_path("graphics/Sky.png"))
 sky_surf2 = pygame.transform.flip(sky_surf, True, False)
 ground_x1 = 0
 ground_x2 = 800
-ground_surf = pygame.image.load(asset_path("graphics/ground.png")).convert()
+ground_surf = pygame.image.load(asset_path("graphics/ground.png"))
 ground_surf2 = pygame.transform.flip(ground_surf, True, False)
 bg_music = pygame.mixer.music.load(asset_path("music/music.ogg"))
 pygame.mixer.music.play(loops = -1)
 
-snail_1 = pygame.image.load(asset_path("graphics/snail/snail1.png")).convert_alpha()
-snail_2 = pygame.image.load(asset_path("graphics/snail/snail2.png")).convert_alpha()
+snail_1 = pygame.image.load(asset_path("graphics/snail/snail1.png"))
+snail_2 = pygame.image.load(asset_path("graphics/snail/snail2.png"))
 snail_frames = [snail_1, snail_2]
 snail_index = 0
 snail_surf = snail_frames[snail_index]
 
-fly_1 = pygame.image.load(asset_path("graphics/fly/fly1.png")).convert_alpha()
-fly_2 = pygame.image.load(asset_path("graphics/fly/fly2.png")).convert_alpha()
+fly_1 = pygame.image.load(asset_path("graphics/fly/fly1.png"))
+fly_2 = pygame.image.load(asset_path("graphics/fly/fly2.png"))
 fly_frames = [fly_1, fly_2]
 fly_index = 0
 fly_surf = fly_frames[fly_index]
 
-spike_surf = pygame.image.load(asset_path("graphics/spike.png")).convert_alpha()
-cactus_surf = pygame.image.load(asset_path("graphics/cactus.png")).convert_alpha()
+spike_surf = pygame.image.load(asset_path("graphics/spike.png"))
+cactus_surf = pygame.image.load(asset_path("graphics/cactus.png"))
 
 obstacle_rect_list = []
 
@@ -241,36 +248,36 @@ deco_surfaces = []
 for i in range(1, 10):
 	img = pygame.image.load(
 		asset_path(f"graphics/background decos/combination{i}.png")
-	).convert_alpha()
+	)
 
 	img = pygame.transform.smoothscale(
 		img,
 		(img.get_width() * 75 // 100, img.get_height() * 75 // 100)
 	)
-	deco_surfaces.append(img.convert_alpha())
+	deco_surfaces.append(img)
 
 deco_list = []
 
-bush_img = pygame.image.load(asset_path("graphics/background decos/bush.png")).convert_alpha()
+bush_img = pygame.image.load(asset_path("graphics/background decos/bush.png"))
 bush_surf = pygame.transform.scale(bush_img, (int(bush_img.get_width() * 1.4), int(bush_img.get_height() * 1.4)))
 
 bush_list = []
 
-bronze_coin = pygame.image.load(asset_path("graphics/coin/bronze_coin.png")).convert_alpha()
-silver_coin = pygame.image.load(asset_path("graphics/coin/silver_coin.png")).convert_alpha()
-gold_coin = pygame.image.load(asset_path("graphics/coin/gold_coin.png")).convert_alpha()
+bronze_coin = pygame.image.load(asset_path("graphics/coin/bronze_coin.png"))
+silver_coin = pygame.image.load(asset_path("graphics/coin/silver_coin.png"))
+gold_coin = pygame.image.load(asset_path("graphics/coin/gold_coin.png"))
 coins_list = []
 coin_sound = pygame.mixer.Sound(asset_path("music/pickupCoin.wav"))
 coin_sound.set_volume(2.0)
 
-star_surf = pygame.image.load(asset_path("graphics/star.png")).convert_alpha()
+star_surf = pygame.image.load(asset_path("graphics/star.png"))
 
-player_stand = pygame.image.load(asset_path("graphics/player/player_stand.png")).convert_alpha()
+player_stand = pygame.image.load(asset_path("graphics/player/player_stand.png"))
 stand_surf = pygame.transform.scale2x(player_stand)
 ss_rect = stand_surf.get_rect(center = (400, 200))
-player_walk1 = pygame.image.load(asset_path("graphics/player/player_walk_1.png")).convert_alpha()
-player_walk2 = pygame.image.load(asset_path("graphics/player/player_walk_2.png")).convert_alpha()
-player_jump = pygame.image.load(asset_path("graphics/player/jump.png")).convert_alpha()
+player_walk1 = pygame.image.load(asset_path("graphics/player/player_walk_1.png"))
+player_walk2 = pygame.image.load(asset_path("graphics/player/player_walk_2.png"))
+player_jump = pygame.image.load(asset_path("graphics/player/jump.png"))
 player_frames = [player_walk1, player_walk2]
 player_masks = [pygame.mask.from_surface(frame) for frame in player_frames]
 player_jump_mask = pygame.mask.from_surface(player_jump)
@@ -293,13 +300,31 @@ fly_mask = pygame.mask.from_surface(fly_surf)
 spike_mask = pygame.mask.from_surface(spike_surf)
 cactus_mask = pygame.mask.from_surface(cactus_surf)
 
-if not sdl_scaled_display:
-	w, h = window.get_size()
-	scale = min(w / game_w, h / game_h)
-	scaled_size = (int(game_w * scale), int(game_h * scale))
-	offset_x = (w - scaled_size[0]) // 2
-	offset_y = (h - scaled_size[1]) // 2
-	scaled_screen = pygame.Surface(scaled_size)
+surface_textures = {}
+initial_surfaces = [
+	sky_surf, sky_surf2, ground_surf, ground_surf2,
+	*snail_frames, *fly_frames, spike_surf, cactus_surf, *deco_surfaces,
+	bush_img, bush_surf, bronze_coin, silver_coin, gold_coin, star_surf,
+	player_stand, stand_surf, *player_frames, player_jump,
+	game_name, instruction, game_over,
+]
+for surface in initial_surfaces:
+	if id(surface) not in surface_textures:
+		surface_textures[id(surface)] = Texture.from_surface(renderer, surface)
+		
+for deco_surf in deco_surfaces:
+	deco_texture = surface_textures[id(deco_surf)]
+	deco_texture.blend_mode = pygame.BLENDMODE_BLEND
+	deco_texture.alpha = 165
+bush_texture = surface_textures[id(bush_surf)]
+bush_texture.blend_mode = pygame.BLENDMODE_BLEND
+bush_texture.alpha = 195
+
+score_texture = None
+score_texture_key = None
+game_over_score_texture = None
+game_over_score_value = None
+game_over_score_rect = None
 	
 was_in_air = False
 
@@ -314,9 +339,9 @@ pygame.time.set_timer(snail_animation, 400)
 fly_animation = pygame.USEREVENT + 5
 pygame.time.set_timer(fly_animation, 250)
 deco_spawn = pygame.USEREVENT + 6
-pygame.time.set_timer(deco_spawn, 3200)
+pygame.time.set_timer(deco_spawn, 2300)
 bush_spawn = pygame.USEREVENT + 7
-pygame.time.set_timer(bush_spawn, 2100)
+pygame.time.set_timer(bush_spawn, 1400)
 
 while True:
 	for e in pygame.event.get():
@@ -385,16 +410,12 @@ while True:
 				if not any(safe_zone.colliderect(obs) for obs in obstacle_rect_list):
 					coins_list.append({"rect": new_rect, "surf": surf, "bonus": bonus})
 			if e.type == deco_spawn:
-				if len(deco_list) >= 3:
-					pass
-				elif not deco_list or deco_list[-1]["rect"].right < 850:
+				if not deco_list or deco_list[-1]["rect"].right < 850:
 					chosen_surf = choice(deco_surfaces)
 					deco_rect = chosen_surf.get_rect(midbottom = (randint(900, 1100), 300))
 					deco_list.append({"surf": chosen_surf, "rect": deco_rect})
 			if e.type == bush_spawn:
-				if len(bush_list) >= 4:
-					pass
-				elif not bush_list or bush_list[-1].right < 850:
+				if not bush_list or bush_list[-1].right < 850:
 					bush_list.append(bush_surf.get_rect(midbottom = (randint(900, 1100), 300)))
 
 		else:
@@ -414,19 +435,21 @@ while True:
 					pygame.quit()
 					exit()
 					
+	renderer.draw_color = (94, 129, 162, 255)
+	renderer.fill_rect(game_rect)
 	if game_active:
 		sky_x1 -= 0.3
 		sky_x2 -= 0.3
 		if sky_x1 <= -800: sky_x1 = 800
 		if sky_x2 <= -800: sky_x2 = 800
-		screen.blit(sky_surf, (int(sky_x1), 0))
-		screen.blit(sky_surf2, (int(sky_x2), 0))
+		draw_surface(sky_surf, (int(sky_x1), 0))
+		draw_surface(sky_surf2, (int(sky_x2), 0))
 		ground_x1 -= 6
 		ground_x2 -= 6
-		if ground_x1 <= -800: ground_x1 = 800
-		if ground_x2 <= -800: ground_x2 = 800
-		screen.blit(ground_surf, (ground_x1, 300))
-		screen.blit(ground_surf2, (ground_x2, 300))
+		if ground_x1 <= -800: ground_x1 = ground_x2 + 800
+		if ground_x2 <= -800: ground_x2 = ground_x1 + 800
+		draw_surface(ground_surf, (ground_x1, 300))
+		draw_surface(ground_surf2, (ground_x2, 300))
 		score = display_score()
 		deco_list = deco_movement(deco_list)
 		bush_list = bush_movement(bush_list)
@@ -442,7 +465,7 @@ while True:
 		if player_rect.bottom >= 300:
 			player_rect.bottom = 300
 			player_grav = 0
-		screen.blit(player_surf, player_rect)
+		draw_surface(player_surf, player_rect)
 		dust_list = dust_blitting(dust_list)
 		obstacle_rect_list = obstacle_movement(obstacle_rect_list)
 		coins_list = coin_blitting(coins_list)
@@ -450,7 +473,6 @@ while True:
 		popups_list = popup_blitting(popups_list)
 		game_active = collisions(player_rect, obstacle_rect_list)
 	else:
-		screen.fill((94, 129, 162))
 		obstacle_rect_list.clear()
 		coins_list.clear()
 		popups_list.clear()
@@ -458,19 +480,18 @@ while True:
 		bush_list.clear()
 		dust_list.clear()
 		player_rect.bottom = 300
-		screen.blit(stand_surf, ss_rect)
-		score_message = font.render(f"Score: {score}", False, "Green3")
-		sm_rect = score_message.get_rect(center = (400, 325))
+		draw_surface(stand_surf, ss_rect)
 		if score == 0:
-			screen.blit(game_name, gn_rect)
-			screen.blit(instruction, instr_rect)
+			draw_surface(game_name, gn_rect)
+			draw_surface(instruction, instr_rect)
 		else:
-			screen.blit(score_message, sm_rect)
-			screen.blit(game_over, go_rect)
-	
-	if not sdl_scaled_display:
-		pygame.transform.scale(screen, scaled_size, scaled_screen)
-		window.fill((0, 0, 0))
-		window.blit(scaled_screen, (offset_x, offset_y))
-	pygame.display.flip()
+			if score != game_over_score_value:
+				score_message = font.render(f"Score: {score}", False, "Green3")
+				game_over_score_texture = Texture.from_surface(renderer, score_message)
+				game_over_score_rect = score_message.get_rect(center = (400, 325))
+				game_over_score_value = score
+			game_over_score_texture.draw(dstrect=game_over_score_rect)
+			draw_surface(game_over, go_rect)
+
+	renderer.present()
 	clock.tick(60)

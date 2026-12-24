@@ -7,7 +7,7 @@ source.include_exts = py,png,ttf,wav,ogg
 source.exclude_dirs = .github,.buildozer,bin,.git,__pycache__
 source.exclude_patterns = *.pyc
 version = 1.2
-requirements = python3==3.10.12,hostpython3==3.10.12,pygame,jnius
+requirements = python3==3.10.12,hostpython3==3.10.12,pygame,pyjnius
 p4a.branch = develop
 p4a.bootstrap = sdl2
 orientation = landscape

@@ -440,10 +440,10 @@ while True:
 	if game_active:
 		sky_x1 -= 0.3
 		sky_x2 -= 0.3
-		if sky_x1 <= -800: sky_x1 = 800
-		if sky_x2 <= -800: sky_x2 = 800
-		draw_surface(sky_surf, (int(sky_x1), 0))
-		draw_surface(sky_surf2, (int(sky_x2), 0))
+		if sky_x1 <= -800: sky_x1 = sky_x2 + 800
+		if sky_x2 <= -800: sky_x2 = sky_x1 + 800
+		draw_surface(sky_surf, (sky_x1, 0))
+		draw_surface(sky_surf2, (sky_x2, 0))
 		ground_x1 -= 6
 		ground_x2 -= 6
 		if ground_x1 <= -800: ground_x1 = ground_x2 + 800

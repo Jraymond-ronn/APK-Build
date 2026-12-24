@@ -6,13 +6,13 @@ source.dir = .
 source.include_exts = py,png,ttf,wav,ogg
 source.exclude_dirs = .github,.buildozer,bin,.git,__pycache__
 source.exclude_patterns = *.pyc
-version = 1.1
-requirements = python3==3.10.12,hostpython3==3.10.12,pygame
+version = 1.2
+requirements = python3==3.10.12,hostpython3==3.10.12,pygame,jnius
 p4a.branch = develop
 p4a.bootstrap = sdl2
 orientation = landscape
 fullscreen = 1
-android.archs = arm64-v8a,armeabi-v7a
+android.archs = arm64-v8a
 android.api = 35
 android.minapi = 24
 android.skip_update = True

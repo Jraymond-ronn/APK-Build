@@ -20,42 +20,35 @@ def get_lang_file():
 
 LANG_FILE = get_lang_file()
 
+string = "Language: "
 TEXTS = {
-	"es": {
+	string + "es": {
 		"choose_lang": "Elige un idioma",
 		"title": "Pixel Runner",
 		"start": 'Pulsa "SPACE" o haz clic para empezar',
-		"game_over": "¡Juego terminado!",
+		"game_over": "Juego terminado!",
 		"score": "Puntos",
 	},
-	"en_us": {
-		"choose_lang": "Choose Language",
+	 string + "en": {
+		"choose_lang": "Choose a Language",
 		"title": "Pixel Runner",
 		"start": 'Press "SPACE" or click to start',
 		"game_over": "Game Over!",
 		"score": "Score",
 	},
-	"en_gb": {
-		"choose_lang": "Choose Language",
+	string + "fil": {
+		"choose_lang": "Pumili ng isang wika",
 		"title": "Pixel Runner",
-		"start": 'Press "SPACE" or click to start',
-		"game_over": "Game Over!",
-		"score": "Score",
-	},
-	"en_au": {
-		"choose_lang": "Choose Language",
-		"title": "Pixel Runner",
-		"start": 'Press "SPACE" or click to start',
-		"game_over": "Game Over!",
-		"score": "Score",
+		"start": 'Pindutin ang "SPACE" o i-click para magsimula',
+		"game_over": "Tapos na ang laro!",
+		"score": "Puntos",
 	},
 }
 
 LANG_MENU_FLAGS = [
-	("es", pygame.Rect(330, 145, 140, 38), (210, 40, 40)),
-	("en_us", pygame.Rect(330, 193, 140, 38), (30, 80, 190)),
-	("en_gb", pygame.Rect(330, 241, 140, 38), (15, 45, 130)),
-	("en_au", pygame.Rect(330, 289, 140, 38), (20, 110, 160)),
+	("es", (240, 134, 120, 72), "graphics/flags/es.png", (210, 40, 40)),
+	("en", (240, (134+76), 120, 72), "graphics/flags/en.png", (30, 80, 190)),
+	("fil", (240, ((134+76)+70), 120, 72), "graphics/flags/fil.png", (15, 45, 130)),
 ]
 
 
@@ -66,20 +59,20 @@ def is_new_player():
 def load_lang():
 	if os.path.exists(LANG_FILE):
 		with open(LANG_FILE, "r", encoding="utf-8") as f:
-			lang = f.read().strip()
+			lang = f.read()
 			if lang in TEXTS:
 				return lang
-	return "en_us"
+	return "en"
 
 
 def save_lang(lang):
 	os.makedirs(os.path.dirname(LANG_FILE), exist_ok=True)
 	with open(LANG_FILE, "w", encoding="utf-8") as f:
-		f.write(lang)
+		f.write(string + lang)
 
 
 def tr(key):
-	return TEXTS.get(current_lang, TEXTS["en_us"]).get(key, key)
+	return TEXTS.get(current_lang, TEXTS[string + "en"]).get(key, key)
 
 
 def asset_path(relative_path):
@@ -267,8 +260,8 @@ def popup_blitting(popup_list):
 				if popup["grow"] > 0:
 					old_center = popup["rect"].center
 					scaled_size = (
-						int(popup["surf"].get_width() * popup["scale"]),
-						int(popup["surf"].get_height() * popup["scale"])
+						max(1, int(popup["surf"].get_width() * popup["scale"])),
+						max(1, int(popup["surf"].get_height() * popup["scale"])),
 					)
 					popup["rect"] = pygame.Rect((0, 0), scaled_size)
 					popup["rect"].center = old_center
@@ -306,7 +299,7 @@ renderer.logical_size = (game_w, game_h)
 game_rect = pygame.Rect(0, 0, game_w, game_h)
 clock = pygame.time.Clock()
 font = pygame.font.Font(asset_path("font/Pixeltype.ttf"), 50)
-flag_font = pygame.font.Font(asset_path("font/Pixeltype.ttf"), 24)
+font_1 = pygame.font.Font(asset_path("font/Pïxeltype.ttf"), 25)
 
 show_lang_menu = is_new_player()
 current_lang = load_lang()
@@ -381,6 +374,10 @@ player_grav = 0
 jump_sound = pygame.mixer.Sound(asset_path("music/jump.wav"))
 score_color = (255, 255, 255)
 
+español = font_1.render("español", False, "Black")
+english = font_1.render("English", False, "Black")
+filipino = font_1.render("Tagalog/Filipino", False, "Black")
+
 player_mask = player_masks[0]
 snail_mask = pygame.mask.from_surface(snail_surf)
 fly_mask = pygame.mask.from_surface(fly_surf)
@@ -392,7 +389,8 @@ initial_surfaces = [
 	sky_surf, sky_surf2, ground_surf, ground_surf2,
 	*snail_frames, *fly_frames, spike_surf, cactus_surf, *deco_surfaces,
 	bush_img, bush_surf, bronze_coin, silver_coin, gold_coin, star_surf,
-	player_stand, stand_surf, *player_frames, player_jump,
+	player_stand, stand_surf, *player_frames, player_jump, español,
+	filipino, english
 ]
 for surface in initial_surfaces:
 	if id(surface) not in surface_textures:
@@ -407,11 +405,24 @@ bush_texture.blend_mode = pygame.BLENDMODE_BLEND
 bush_texture.alpha = 195
 
 flag_textures = {}
-for code, rect, color in LANG_MENU_FLAGS:
-	f_surf = pygame.Surface((rect.w, rect.h))
-	f_surf.fill(color)
-	label_surf = flag_font.render(code.upper(), False, (255, 255, 255))
-	f_surf.blit(label_surf, label_surf.get_rect(center=(rect.w // 2, rect.h // 2)))
+flag_rects = {}
+for code, rect_tuple, img_rel_path, fallback_color in LANG_MENU_FLAGS:
+	box_rect = pygame.Rect(rect_tuple)
+	img_path = asset_path(img_rel_path)
+	if os.path.exists(img_path):
+		raw_surf = pygame.image.load(img_path)
+		scale = min(box_rect.w / raw_surf.get_width(), box_rect.h / raw_surf.get_height())
+		scaled_size = (
+			max(1, round(raw_surf.get_width() * scale)),
+			max(1, round(raw_surf.get_height() * scale)),
+		)
+		f_surf = pygame.transform.scale(raw_surf, scaled_size)
+		f_rect = f_surf.get_rect(center=box_rect.center)
+	else:
+		f_rect = box_rect.copy()
+		f_surf = pygame.Surface(f_rect.size, pygame.SRCALPHA)
+		f_surf.fill(fallback_color)
+	flag_rects[code] = f_rect
 	flag_textures[code] = Texture.from_surface(renderer, f_surf)
 
 score_texture = None
@@ -429,9 +440,9 @@ spawn_timer = pygame.USEREVENT + 2
 pygame.time.set_timer(spawn_timer, 1400)
 coin_timer = pygame.USEREVENT + 3
 pygame.time.set_timer(coin_timer, 7700)
-snail_animation = pygame.USEREVENT + 4
+snail_animation = pygame.USEREVENT + 4 
 pygame.time.set_timer(snail_animation, 400)
-fly_animation = pygame.USEREVENT + 5
+fly_animation = pygame.USEREVENT + 5 
 pygame.time.set_timer(fly_animation, 250)
 deco_spawn = pygame.USEREVENT + 6
 pygame.time.set_timer(deco_spawn, 2300)
@@ -449,7 +460,7 @@ while True:
 
 		if show_lang_menu:
 			if e.type == pygame.MOUSEBUTTONDOWN:
-				clicked_flag = next((code for code, rect, _ in LANG_MENU_FLAGS if rect.collidepoint(e.pos)), None)
+				clicked_flag = next((code for code in flag_rects if flag_rects[code].collidepoint(e.pos)), None)
 				if clicked_flag:
 					current_lang = clicked_flag
 					save_lang(current_lang)
@@ -534,11 +545,13 @@ while True:
 	renderer.fill_rect(game_rect)
 	if show_lang_menu:
 		draw_surface(lang_header, lang_header_rect)
-		for code, rect, _ in LANG_MENU_FLAGS:
-			flag_textures[code].draw(dstrect=rect)
-			if code == current_lang:
-				renderer.draw_color = (255, 255, 255, 255)
-				renderer.draw_rect(rect)
+		for code in flag_rects:
+			f_rect = flag_rects[code]
+			flag_textures[code].draw(dstrect=f_rect)
+		draw_surface(español, (370, 155))
+		draw_surface(filipino, (370, ((155+76)+70)))
+		draw_surface(english, (370, (155+76)))
+
 	elif game_active:
 		sky_x1 -= 0.3
 		sky_x2 -= 0.3

@@ -24,33 +24,36 @@ USER_INFO_FILE = get_user_info_file()
 
 string = "Language: "
 TEXTS = {
-	string + "es": {
+	f"		{string}español,": {
 		"choose_lang": "Elige un idioma",
 		"title": "Pixel Runner",
 		"start": 'Pulsa "SPACE" o haz clic para empezar',
 		"game_over": "Juego terminado!",
 		"score": "Puntos",
+		"new_high_score": "Nuevo Record!"
 	},
-	 string + "en": {
+	f"		{string}English (USA),": {
 		"choose_lang": "Choose a Language",
 		"title": "Pixel Runner",
 		"start": 'Press "SPACE" or click to start',
 		"game_over": "Game Over!",
 		"score": "Score",
+		"new_high_score": "New high score!",
 	},
-	string + "fil": {
+	f"		{string}Filipino,": {
 		"choose_lang": "Pumili ng isang wika",
 		"title": "Pixel Runner",
 		"start": 'Pindutin ang "SPACE" o i-click para magsimula',
 		"game_over": "Tapos na ang laro!",
 		"score": "Puntos",
+		"new_high_score": "Bagong pinakamataas na puntos!",
 	},
 }
 
 LANG_MENU_FLAGS = [
-	("es", (240, 134, 120, 72), asset_path("graphics/flags/es.png"), (210, 40, 40)),
-	("en", (240, (134+76), 120, 72), asset_path("graphics/flags/en.png"), (30, 80, 190)),
-	("fil", (240, ((134+76)+70), 120, 72), asset_path("graphics/flags/fil.png"), (15, 45, 130)),
+	("español", (240, 134, 120, 72), asset_path("graphics/flags/es.png"), (210, 40, 40)),
+	("English", (240, (134+76), 120, 72), asset_path("graphics/flags/en.png"), (30, 80, 190)),
+	("Filipino", (240, ((134+76)+70), 120, 72), asset_path("graphics/flags/fil.png"), (15, 45, 130)),
 ]
 
 
@@ -58,23 +61,51 @@ def is_new_player():
 	return not os.path.exists(USER_INFO_FILE)
 
 
+def _to_texts_key(value):
+	name = value.strip().rstrip(",")
+	if ": " in name:
+		name = name.split(": ", 1)[1].strip().rstrip(",")
+	if name == "English":
+		name = "English (USA)"
+	return f"\t\t{string}{name},"
+
+
 def load_lang():
 	if os.path.exists(USER_INFO_FILE):
 		with open(USER_INFO_FILE, "r", encoding="utf-8") as f:
-			lang = f.read()
-			if lang in TEXTS:
-				return lang
-	return "en"
-
-
-def save_lang(lang):
-	os.makedirs(os.path.dirname(USER_INFO_FILE), exist_ok=True)
-	with open(USER_INFO_FILE, "w", encoding="utf-8") as f:
-		f.write(string + lang)
+			lines = f.read().splitlines()
+		if len(lines) > 2:
+			key = _to_texts_key(lines[2])
+			if key in TEXTS:
+				return key
+	return f"\t\t{string}English (USA),"
 
 
 def tr(key):
-	return TEXTS.get(current_lang, TEXTS[string + "en"]).get(key, key)
+	return TEXTS.get(current_lang, TEXTS[f"\t\t{string}English (USA),"]).get(key, key)
+
+
+def load_high_score():
+	if os.path.exists(USER_INFO_FILE):
+		with open(USER_INFO_FILE, "r", encoding="utf-8") as f:
+			lines = f.read().splitlines()
+		if len(lines) > 3 and ": " in lines[3]:
+			return int(lines[3].split(": ")[1].rstrip(","))
+	return 0
+
+
+
+def save_info(lang, best_score=0):
+	os.makedirs(os.path.dirname(USER_INFO_FILE), exist_ok=True)
+	with open(USER_INFO_FILE, "w", encoding="utf-8") as f:
+		f.write("User's info: {\n")
+		f.write("	Game: {\n")
+		f.write(f"		{string}{lang},\n")
+		f.write(f"		High Score: {best_score},\n")
+		f.write("	},\n")
+		f.write("}\n")
+
+	
 
 def random_color():
 	return (randint(0, 255), randint(0, 255), randint(0, 255))
@@ -107,7 +138,7 @@ def rebuild_ui_textures():
 
 	score_texture_key = None
 	game_over_score_value = None
-
+	nhs_texture_color = None
 
 def display_score():
 	global score_rect, score_texture, score_texture_key
@@ -300,12 +331,14 @@ font_1 = pygame.font.Font(asset_path("font/Pïxeltype.ttf"), 25)
 
 show_lang_menu = is_new_player()
 current_lang = load_lang()
+high_score = load_high_score()
 
 game_active = False
 start_time = 0
 score = 0
 bonus_score = 0
 time = int(pygame.time.get_ticks() / 1000)
+is_new_high_score = False
 
 sky_x1 = 0
 sky_x2 = 800
@@ -372,7 +405,7 @@ jump_sound = pygame.mixer.Sound(asset_path("music/jump.wav"))
 score_color = (255, 255, 255)
 
 español = font_1.render("español", False, "Black")
-english = font_1.render("English", False, "Black")
+english = font_1.render("English (USA)", False, "Black")
 filipino = font_1.render("Tagalog/Filipino", False, "Black")
 
 player_mask = player_masks[0]
@@ -421,6 +454,9 @@ for code, rect_tuple, img_rel_path, fallback_color in LANG_MENU_FLAGS:
 		f_surf.fill(fallback_color)
 	flag_rects[code] = f_rect
 	flag_textures[code] = Texture.from_surface(renderer, f_surf)
+	
+nhs_color = (255, 255, 255)
+nhs_texture_color = None
 
 score_texture = None
 score_texture_key = None
@@ -445,7 +481,7 @@ deco_spawn = pygame.USEREVENT + 6
 pygame.time.set_timer(deco_spawn, 2300)
 bush_spawn = pygame.USEREVENT + 7
 pygame.time.set_timer(bush_spawn, 1400)
-
+time_passed = 0
 while True:
 	for e in pygame.event.get():
 		if e.type == pygame.QUIT:
@@ -459,8 +495,8 @@ while True:
 			if e.type == pygame.MOUSEBUTTONDOWN:
 				clicked_flag = next((code for code in flag_rects if flag_rects[code].collidepoint(e.pos)), None)
 				if clicked_flag:
-					current_lang = clicked_flag
-					save_lang(current_lang)
+					current_lang = f"\t\t{string}{clicked_flag},"
+					save_info(clicked_flag, high_score)
 					rebuild_ui_textures()
 					show_lang_menu = False
 		elif game_active:
@@ -532,11 +568,13 @@ while True:
 				game_active = True
 				start_time = int(pygame.time.get_ticks() / 1000)
 				bonus_score = 0
+				is_new_high_score = False
 			if e.type == pygame.KEYDOWN:
 				if e.key == pygame.K_SPACE:
 					game_active = True
 					start_time = int(pygame.time.get_ticks() / 1000)
 					bonus_score = 0
+					is_new_high_score = False
 
 	renderer.draw_color = (94, 129, 162, 255)
 	renderer.fill_rect(game_rect)
@@ -584,7 +622,13 @@ while True:
 		coin_collision(player_rect, coins_list)
 		popups_list = popup_blitting(popups_list)
 		game_active = collisions(player_rect, obstacle_rect_list)
+		if not game_active and score > high_score:
+			high_score = score
+			is_new_high_score = True
+			lang_name = current_lang.split(": ")[-1].rstrip(",") if current_lang else "English (USA)"
+			save_info(lang_name, high_score)
 	else:
+		current_time = pygame.time.get_ticks()
 		obstacle_rect_list.clear()
 		coins_list.clear()
 		popups_list.clear()
@@ -603,7 +647,20 @@ while True:
 				game_over_score_rect = score_message.get_rect(center=(400, 325))
 				game_over_score_value = score
 			game_over_score_texture.draw(dstrect=game_over_score_rect)
-			draw_surface(game_over, go_rect)
+
+			if is_new_high_score:
+				if current_time - time_passed >= 350:
+					nhs_color = random_color()
+					time_passed = current_time
+				if nhs_color != nhs_texture_color:
+					nhs_message = font.render(tr("new_high_score"), False, nhs_color)
+					nhs_texture = Texture.from_surface(renderer, nhs_message)
+					nhs_rect = nhs_message.get_rect(center=(400, 75))
+					nhs_texture_color = nhs_color
+				nhs_texture.draw(dstrect=nhs_rect)
+			else:
+				draw_surface(game_over, go_rect)
+
 
 	renderer.present()
 	clock.tick(60)

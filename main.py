@@ -290,8 +290,9 @@ def bush_movement(bushes):
 pygame.init()
 pygame.mixer.init()
 game_w, game_h = 800, 400
-window = Window(title="Runner", size=(game_w, game_h), fullscreen=True)
-renderer = Renderer(window, accelerated=1)
+pygame.display.set_mode((game_w, game_h), pygame.FULLSCREEN)
+window = Window.from_display_module()
+renderer = Renderer(window)
 renderer.logical_size = (game_w, game_h)
 game_rect = pygame.Rect(0, 0, game_w, game_h)
 clock = pygame.time.Clock()

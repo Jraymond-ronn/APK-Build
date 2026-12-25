@@ -11,13 +11,8 @@ def asset_path(relative_path):
 	return os.path.join(BASE_DIR, relative_path)
 
 def get_user_info_file():
-	try:
-		from jnius import autoclass
-		PythonActivity = autoclass("org.kivy.android.PythonActivity")
-		files_dir = PythonActivity.mActivity.getExternalFilesDir(None).getAbsolutePath()
-		return os.path.join(files_dir, "user_info.txt")
-	except Exception:
-		return os.path.join(BASE_DIR, "com.jraymond.games.pixelrunner", "files", "user info","user_info.txt")
+	files_dir = os.environ.get("ANDROID_PRIVATE", BASE_DIR)
+	return os.path.join(files_dir, "user_info.txt")
 
 
 USER_INFO_FILE = get_user_info_file()
@@ -64,7 +59,7 @@ def load_lang():
 			lang = f.read()
 			if lang in TEXTS:
 				return lang
-	return "en"
+	return string + "en"
 
 
 def save_lang(lang):
@@ -460,8 +455,8 @@ while True:
 			if e.type == pygame.MOUSEBUTTONDOWN:
 				clicked_flag = next((code for code in flag_rects if flag_rects[code].collidepoint(e.pos)), None)
 				if clicked_flag:
-					current_lang = clicked_flag
-					save_lang(current_lang)
+					current_lang = string + clicked_flag
+					save_lang(clicked_flag)
 					rebuild_ui_textures()
 					show_lang_menu = False
 		elif game_active:

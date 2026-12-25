@@ -1,7 +1,6 @@
 import os
 os.environ["SDL_HINT_ORIENTATIONS"] = "LandscapeLeft LandscapeRight"
 import pygame
-from pygame._sdl2.video import Window, Renderer, Texture
 from sys import exit
 from random import randint, choice, uniform
 
@@ -81,12 +80,11 @@ def random_color():
 
 
 def draw_surface(surface, destination):
-	texture = surface_textures[id(surface)]
 	if isinstance(destination, pygame.Rect):
 		rect = destination
 	else:
 		rect = pygame.Rect(destination, surface.get_size())
-	texture.draw(dstrect=rect)
+	screen.blit(surface, rect)
 
 
 def rebuild_ui_textures():
@@ -102,9 +100,6 @@ def rebuild_ui_textures():
 	game_over = font.render(tr("game_over"), False, "Light Green")
 	go_rect = game_over.get_rect(center=(400, 75))
 
-	for surf in (lang_header, game_name, instruction, game_over):
-		surface_textures[id(surf)] = Texture.from_surface(renderer, surf)
-
 	score_texture_key = None
 	game_over_score_value = None
 
@@ -115,10 +110,10 @@ def display_score():
 	texture_key = (time, score_color, current_lang)
 	if texture_key != score_texture_key:
 		score_surf = font.render(f"{tr('score')}: {time}", False, score_color)
-		score_texture = Texture.from_surface(renderer, score_surf)
+		score_texture = score_surf
 		score_rect = score_surf.get_rect(center=(400, 75))
 		score_texture_key = texture_key
-	score_texture.draw(dstrect=score_rect)
+	screen.blit(score_texture, score_rect)
 	return time
 
 
@@ -198,11 +193,11 @@ def coin_collision(player, coins):
 
 				star_copy = star_surf.copy()
 				star_rect = star_copy.get_rect(center=coin["rect"].center)
-				popups_list.append({"surf": star_copy, "texture": Texture.from_surface(renderer, star_copy), "rect": star_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0.005})
+				popups_list.append({"surf": star_copy, "texture": star_copy, "rect": star_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0.005})
 
 				text_surf = font.render(f"+{coin['bonus']}", False, "Gold")
 				text_rect = text_surf.get_rect(midbottom=coin["rect"].midtop)
-				popups_list.append({"surf": text_surf, "texture": Texture.from_surface(renderer, text_surf), "rect": text_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0})
+				popups_list.append({"surf": text_surf, "texture": text_surf, "rect": text_rect, "alpha": 255, "move_y": -1, "move_x": -6, "scale": 1.0, "grow": 0})
 
 				coins.remove(coin)
 
@@ -221,7 +216,7 @@ def spawn_landing_dust(pos):
 			"vx": uniform(-5.0, 2.5),
 			"vy": uniform(-2.8, -0.5),
 			"radius": radius,
-			"texture": Texture.from_surface(renderer, surf),
+			"texture": surf,
 			"alpha": 230,
 		})
 
@@ -239,8 +234,10 @@ def dust_blitting(particles):
 				particles.remove(p)
 			else:
 				size = max(1, int(p["radius"]))
-				p["texture"].alpha = int(p["alpha"])
-				p["texture"].draw(dstrect=pygame.Rect(p["x"] - size, p["y"] - size, size * 2, size * 2))
+				p["texture"].set_alpha(int(p["alpha"]))
+				dust_size = (size * 2, size * 2)
+				dust_surface = pygame.transform.scale(p["texture"], dust_size)
+				screen.blit(dust_surface, (p["x"] - size, p["y"] - size))
 		return particles
 	return []
 
@@ -263,8 +260,9 @@ def popup_blitting(popup_list):
 					popup["rect"] = pygame.Rect((0, 0), scaled_size)
 					popup["rect"].center = old_center
 					popup["scale"] += popup["grow"]
-				popup["texture"].alpha = popup["alpha"]
-				popup["texture"].draw(dstrect=popup["rect"])
+				popup["texture"].set_alpha(popup["alpha"])
+				popup_surface = pygame.transform.scale(popup["texture"], popup["rect"].size)
+				screen.blit(popup_surface, popup["rect"])
 		return [popup for popup in popup_list if popup["rect"].x > -100]
 	return []
 
@@ -290,10 +288,7 @@ def bush_movement(bushes):
 pygame.init()
 pygame.mixer.init()
 game_w, game_h = 800, 400
-pygame.display.set_mode((game_w, game_h), pygame.FULLSCREEN)
-window = Window.from_display_module()
-renderer = Renderer(window)
-renderer.logical_size = (game_w, game_h)
+screen = pygame.display.set_mode((game_w, game_h), pygame.FULLSCREEN)
 game_rect = pygame.Rect(0, 0, game_w, game_h)
 clock = pygame.time.Clock()
 font = pygame.font.Font(asset_path("font/Pixeltype.ttf"), 50)
@@ -382,27 +377,11 @@ fly_mask = pygame.mask.from_surface(fly_surf)
 spike_mask = pygame.mask.from_surface(spike_surf)
 cactus_mask = pygame.mask.from_surface(cactus_surf)
 
-surface_textures = {}
-initial_surfaces = [
-	sky_surf, sky_surf2, ground_surf, ground_surf2,
-	*snail_frames, *fly_frames, spike_surf, cactus_surf, *deco_surfaces,
-	bush_img, bush_surf, bronze_coin, silver_coin, gold_coin, star_surf,
-	player_stand, stand_surf, *player_frames, player_jump, español,
-	filipino, english
-]
-for surface in initial_surfaces:
-	if id(surface) not in surface_textures:
-		surface_textures[id(surface)] = Texture.from_surface(renderer, surface)
-
 for deco_surf in deco_surfaces:
-	deco_texture = surface_textures[id(deco_surf)]
-	deco_texture.blend_mode = pygame.BLENDMODE_BLEND
-	deco_texture.alpha = 165
-bush_texture = surface_textures[id(bush_surf)]
-bush_texture.blend_mode = pygame.BLENDMODE_BLEND
-bush_texture.alpha = 195
+	deco_surf.set_alpha(165)
+bush_surf.set_alpha(195)
 
-flag_textures = {}
+flag_surfaces = {}
 flag_rects = {}
 for code, rect_tuple, img_rel_path, fallback_color in LANG_MENU_FLAGS:
 	box_rect = pygame.Rect(rect_tuple)
@@ -421,7 +400,7 @@ for code, rect_tuple, img_rel_path, fallback_color in LANG_MENU_FLAGS:
 		f_surf = pygame.Surface(f_rect.size, pygame.SRCALPHA)
 		f_surf.fill(fallback_color)
 	flag_rects[code] = f_rect
-	flag_textures[code] = Texture.from_surface(renderer, f_surf)
+	flag_surfaces[code] = f_surf
 
 score_texture = None
 score_texture_key = None
@@ -539,13 +518,12 @@ while True:
 					start_time = int(pygame.time.get_ticks() / 1000)
 					bonus_score = 0
 
-	renderer.draw_color = (94, 129, 162, 255)
-	renderer.fill_rect(game_rect)
+	screen.fill((94, 129, 162))
 	if show_lang_menu:
 		draw_surface(lang_header, lang_header_rect)
 		for code in flag_rects:
 			f_rect = flag_rects[code]
-			flag_textures[code].draw(dstrect=f_rect)
+			screen.blit(flag_surfaces[code], f_rect)
 		draw_surface(español, (370, 155))
 		draw_surface(filipino, (370, ((155+76)+70)))
 		draw_surface(english, (370, (155+76)))
@@ -600,11 +578,11 @@ while True:
 		else:
 			if score != game_over_score_value:
 				score_message = font.render(f"{tr('score')}: {score}", False, "Green3")
-				game_over_score_texture = Texture.from_surface(renderer, score_message)
+				game_over_score_texture = score_message
 				game_over_score_rect = score_message.get_rect(center=(400, 325))
 				game_over_score_value = score
-			game_over_score_texture.draw(dstrect=game_over_score_rect)
+			screen.blit(game_over_score_texture, game_over_score_rect)
 			draw_surface(game_over, go_rect)
 
-	renderer.present()
+	pygame.display.flip()
 	clock.tick(60)

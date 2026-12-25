@@ -10,17 +10,17 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 def asset_path(relative_path):
 	return os.path.join(BASE_DIR, relative_path)
 
-def get_lang_file():
+def get_user_info_file():
 	try:
 		from jnius import autoclass
 		PythonActivity = autoclass("org.kivy.android.PythonActivity")
 		files_dir = PythonActivity.mActivity.getExternalFilesDir(None).getAbsolutePath()
-		return os.path.join(files_dir, "lang.txt")
+		return os.path.join(files_dir, "user_info.txt")
 	except Exception:
-		return os.path.join(BASE_DIR, "com.jraymond.games.pixelrunner", "files", "lang.txt")
+		return os.path.join(BASE_DIR, "com.jraymond.games.pixelrunner", "files", "user info","user_info.txt")
 
 
-LANG_FILE = get_lang_file()
+USER_INFO_FILE = get_user_info_file()
 
 string = "Language: "
 TEXTS = {
@@ -55,12 +55,12 @@ LANG_MENU_FLAGS = [
 
 
 def is_new_player():
-	return not os.path.exists(LANG_FILE)
+	return not os.path.exists(USER_INFO_FILE)
 
 
 def load_lang():
-	if os.path.exists(LANG_FILE):
-		with open(LANG_FILE, "r", encoding="utf-8") as f:
+	if os.path.exists(USER_INFO_FILE):
+		with open(USER_INFO_FILE, "r", encoding="utf-8") as f:
 			lang = f.read()
 			if lang in TEXTS:
 				return lang
@@ -68,8 +68,8 @@ def load_lang():
 
 
 def save_lang(lang):
-	os.makedirs(os.path.dirname(LANG_FILE), exist_ok=True)
-	with open(LANG_FILE, "w", encoding="utf-8") as f:
+	os.makedirs(os.path.dirname(USER_INFO_FILE), exist_ok=True)
+	with open(USER_INFO_FILE, "w", encoding="utf-8") as f:
 		f.write(string + lang)
 
 

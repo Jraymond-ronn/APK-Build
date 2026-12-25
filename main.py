@@ -7,6 +7,8 @@ from random import randint, choice, uniform
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+def asset_path(relative_path):
+	return os.path.join(BASE_DIR, relative_path)
 
 def get_lang_file():
 	try:
@@ -46,9 +48,9 @@ TEXTS = {
 }
 
 LANG_MENU_FLAGS = [
-	("es", (240, 134, 120, 72), "graphics/flags/es.png", (210, 40, 40)),
-	("en", (240, (134+76), 120, 72), "graphics/flags/en.png", (30, 80, 190)),
-	("fil", (240, ((134+76)+70), 120, 72), "graphics/flags/fil.png", (15, 45, 130)),
+	("es", (240, 134, 120, 72), asset_path("graphics/flags/es.png"), (210, 40, 40)),
+	("en", (240, (134+76), 120, 72), asset_path("graphics/flags/en.png"), (30, 80, 190)),
+	("fil", (240, ((134+76)+70), 120, 72), asset_path("graphics/flags/fil.png"), (15, 45, 130)),
 ]
 
 
@@ -73,11 +75,6 @@ def save_lang(lang):
 
 def tr(key):
 	return TEXTS.get(current_lang, TEXTS[string + "en"]).get(key, key)
-
-
-def asset_path(relative_path):
-	return os.path.join(BASE_DIR, relative_path)
-
 
 def random_color():
 	return (randint(0, 255), randint(0, 255), randint(0, 255))
